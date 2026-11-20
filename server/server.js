@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
-import { getAllBooks } from "./booksStore.js";
-import { validateBookQuery } from "./validate.js";
+import { getAllBooks, getBookById } from "./booksStore.js";
+import { parsePositiveIntId, validateBookQuery } from "./validate.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -56,7 +56,7 @@ app.get("/api/books", async (req, res, next) => {
     const { genre, read, q, sort, order, limit, page } = check.options;
     const allBooks = await getAllBooks();
 
-    let filtered = allBooks.filter((book) => {
+    const filtered = allBooks.filter((book) => {
       if (genre && book.genre !== genre) return false;
       if (read !== null && book.read !== read) return false;
       if (q) {
@@ -72,6 +72,56 @@ app.get("/api/books", async (req, res, next) => {
     const paginated = sorted.slice(startIndex, startIndex + limit);
 
     return res.status(200).json(paginated);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+app.get("/api/books/:id", async (req, res, next) => {
+  try {
+    const id = parsePositiveIntId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ error: "Book id must be a positive integer" });
+    }
+
+    const book = await getBookById(id);
+    if (!book) {
+      return res.status(404).json({ error: `Book with id ${id} not found` });
+    }
+
+    return res.status(200).json(book);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+app.get("/api/stats", async (req, res, next) => {
+  try {
+    const books = await getAllBooks();
+    const total = books.length;
+    const readCount = books.filter((b) => b.read === true).length;
+    const unreadCount = total - readCount;
+
+    const ratedBooks = books.filter((b) => typeof b.rating === "number");
+    const averageRating =
+      ratedBooks.length > 0
+        ? Math.round(
+            (ratedBooks.reduce((sum, b) => sum + b.rating, 0) / ratedBooks.length) * 10
+          ) / 10
+        : null;
+
+    const byGenre = {};
+    for (const book of books) {
+      byGenre[book.genre] = (byGenre[book.genre] || 0) + 1;
+    }
+
+    return res.status(200).json({
+      total,
+      read: readCount,
+      unread: unreadCount,
+      averageRating,
+      byGenre,
+    });
   } catch (err) {
     return next(err);
   }
