@@ -1,7 +1,20 @@
 import express from "express";
 import cors from "cors";
-import { getAllBooks, getBookById } from "./booksStore.js";
-import { parsePositiveIntId, validateBookQuery } from "./validate.js";
+import {
+  createBook,
+  deleteBook,
+  getAllBooks,
+  getBookById,
+  replaceBook,
+  updateBook,
+} from "./booksStore.js";
+import {
+  isDuplicateBook,
+  parsePositiveIntId,
+  validateBookQuery,
+  validateCreateOrReplaceBody,
+  validatePatchBody,
+} from "./validate.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -90,6 +103,110 @@ app.get("/api/books/:id", async (req, res, next) => {
     }
 
     return res.status(200).json(book);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+app.post("/api/books", async (req, res, next) => {
+  try {
+    const check = validateCreateOrReplaceBody(req.body);
+    if (!check.valid) {
+      return res.status(400).json({ error: check.error });
+    }
+
+    const existingBooks = await getAllBooks();
+    if (isDuplicateBook(existingBooks, check.data.title, check.data.author)) {
+      return res.status(409).json({
+        error: "A book with the same title and author already exists",
+      });
+    }
+
+    const created = await createBook(check.data);
+    return res.status(201).location(`/api/books/${created.id}`).json(created);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+app.put("/api/books/:id", async (req, res, next) => {
+  try {
+    const id = parsePositiveIntId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ error: "Book id must be a positive integer" });
+    }
+
+    const existing = await getBookById(id);
+    if (!existing) {
+      return res.status(404).json({ error: `Book with id ${id} not found` });
+    }
+
+    const check = validateCreateOrReplaceBody(req.body);
+    if (!check.valid) {
+      return res.status(400).json({ error: check.error });
+    }
+
+    const allBooks = await getAllBooks();
+    if (isDuplicateBook(allBooks, check.data.title, check.data.author, id)) {
+      return res.status(409).json({
+        error: "Another book with the same title and author already exists",
+      });
+    }
+
+    const updated = await replaceBook(id, check.data);
+    return res.status(200).json(updated);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+app.patch("/api/books/:id", async (req, res, next) => {
+  try {
+    const id = parsePositiveIntId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ error: "Book id must be a positive integer" });
+    }
+
+    const existing = await getBookById(id);
+    if (!existing) {
+      return res.status(404).json({ error: `Book with id ${id} not found` });
+    }
+
+    const check = validatePatchBody(req.body, existing);
+    if (!check.valid) {
+      return res.status(400).json({ error: check.error });
+    }
+
+    const nextTitle = check.data.title ?? existing.title;
+    const nextAuthor = check.data.author ?? existing.author;
+
+    const allBooks = await getAllBooks();
+    if (isDuplicateBook(allBooks, nextTitle, nextAuthor, id)) {
+      return res.status(409).json({
+        error: "Another book with the same title and author already exists",
+      });
+    }
+
+    const updated = await updateBook(id, check.data);
+    return res.status(200).json(updated);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+app.delete("/api/books/:id", async (req, res, next) => {
+  try {
+    const id = parsePositiveIntId(req.params.id);
+    if (!id) {
+      return res.status(400).json({ error: "Book id must be a positive integer" });
+    }
+
+    const deleted = await deleteBook(id);
+    if (!deleted) {
+      return res.status(404).json({ error: `Book with id ${id} not found` });
+    }
+
+    return res.status(204).send();
   } catch (err) {
     return next(err);
   }
