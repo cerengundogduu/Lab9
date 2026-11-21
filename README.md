@@ -274,3 +274,43 @@ Keep-Alive: timeout=5
 
 {"total":6,"read":4,"unread":2,"averageRating":4.5,"byGenre":{"fantasy":2,"history":1,"science":1,"fiction":1,"non-fiction":1}}
 ```
+---
+
+## Browser Preflight (`OPTIONS`) Evidence
+
+When the React client (`http://localhost:5173`) sends a cross-origin request with a JSON body or non-simple method (such as `POST`, `PUT`, `PATCH`, or `DELETE`) to `http://localhost:3000`, the browser sends an `OPTIONS` preflight request first. The Express `cors` middleware responds with `204 No Content` and includes `Access-Control-Allow-Origin: http://localhost:5173` along with the allowed methods and headers so the browser permits the actual request.
+
+---
+
+## Reasoning Questions
+
+1. **Parameters.** A book's `id` identifies a specific resource in the hierarchy (`/api/books/:id`), making it a natural part of the resource path, whereas `genre` and `sort` filter, sort, or paginate a collection without changing which resource type is addressed. If `id` were passed as a query parameter instead, the endpoint would look less like a direct resource identifier and require extra query-parsing checks on collection routes.
+
+2. **Body parsing.** Moving `app.use(express.json())` below the routes left `req.body` `undefined` inside the route handlers because the JSON body parser ran after the route handlers were already registered. As a result, `validateCreateOrReplaceBody(req.body)` saw missing fields and returned a `400 Bad Request` error instead of parsing the JSON payload.
+
+3. **One response.** Removing `return` before an early `404` response (such as when a requested book is not found) allowed execution to continue into the remaining handler logic and attempt to send a second response. In Express/Node.js, attempting to send a second response after headers are already sent triggers an `ERR_HTTP_HEADERS_SENT` error.
+
+4. **PUT and PATCH.** `PATCH` is better when toggling a book's `read` status or updating only its `rating` without resending every field. `PUT` is better when replacing the entire book record from an edit form with a complete set of validated fields.
+
+5. **CORS.** When `CLIENT_ORIGIN` was set to a non-matching value, the browser blocked reading the cross-origin response and logged a CORS policy error in the console, while the request still reached the Express server. `curl` continued to work normally because CORS enforcement is a browser security behavior rather than a server-side block on HTTP clients.
+
+6. **Validation.** Client-side checks improve user experience, but any client can bypass the UI or send raw HTTP requests directly to the API. Server-side validation protects data integrity, enforces business rules like duplicate prevention and `400`/`409` status codes, and keeps the API safe regardless of the caller.
+
+7. **State.** Restarting the server resets the books list back to the initial seed data because all state is kept in memory inside `booksStore.js`. In-memory state is fast for development but disappears on restart, so persisting data across restarts requires a database or file-based storage.
+
+---
+
+## Self-Study Notes
+
+- **`URLSearchParams`:** Built a query string from active filter, search, and sort values so special characters and spaces are URL-encoded cleanly without manual string concatenation.
+- **`localeCompare`:** Used `localeCompare` when sorting string fields like `title` and `author` so alphabetical ordering handles casing and character comparison reliably instead of raw code-point order.
+- **`import.meta.env` & `VITE_` prefix:** Read `import.meta.env.VITE_API_URL` in the client API module; Vite only exposes variables prefixed with `VITE_` to client code to avoid accidentally leaking non-public environment variables.
+- **`204` responses in Express 5:** Returned `res.status(204).send()` (with no body) on `DELETE` so HTTP `204 No Content` is sent cleanly without a response payload.
+- **`AbortController` & `AbortError`:** Passed an `AbortController` `signal` to `fetch` on filter/search changes and aborted previous requests in cleanup, checking `err.name === "AbortError"` so aborted requests are ignored rather than treated as UI errors.
+
+---
+
+## Challenges Faced
+
+- Keeping immutable state and store updates consistent across create, full replace (`PUT`), partial update (`PATCH`), and delete flows while surfacing clear backend error messages in the UI.
+- Running end-to-end `curl` verification and organizing Git commits cleanly across both the server and client parts of the repository.
