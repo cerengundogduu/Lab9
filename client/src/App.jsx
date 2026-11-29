@@ -118,9 +118,13 @@ export default function App() {
     return () => controller.abort();
   }, [loadStats]);
 
-  const refreshAfterMutation = async () => {
-    await Promise.all([loadBooks(filters), loadStats()]);
-  };
+  const refreshAfterMutation = useCallback(async () => {
+    await Promise.all([
+      loadBooks(filters),
+      loadStats(),
+      loadAuthors(),
+    ]);
+  }, [filters, loadAuthors, loadBooks, loadStats]);
 
   const handleFilterChange = (patch) => {
     setFilters((prev) => ({ ...prev, ...patch }));
