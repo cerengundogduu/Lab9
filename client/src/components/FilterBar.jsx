@@ -16,6 +16,13 @@ export default function FilterBar({
   onChange,
   onReset,
 }) {
+  const hasActiveFilter =
+    Boolean(q?.trim()) ||
+    Boolean(genre) ||
+    Boolean(read) ||
+    sort !== "createdAt" ||
+    order !== "desc";
+
   return (
     <section aria-label="Search, filter, and sort books">
       <div>
@@ -82,7 +89,7 @@ export default function FilterBar({
           </select>
         </label>{" "}
 
-        <button type="button" onClick={onReset}>
+        <button type="button" onClick={onReset} disabled={!hasActiveFilter}>
           Reset filters
         </button>
       </div>
