@@ -1,7 +1,10 @@
 function getAuthorName(author) {
   if (!author) return "Unknown Author";
-  if (typeof author === "string") return author;
-  return author.name || "Unknown Author";
+  if (typeof author === "string") {
+    const trimmed = author.trim();
+    return trimmed || "Unknown Author";
+  }
+  return author.name?.trim() || "Unknown Author";
 }
 
 export default function BookList({
