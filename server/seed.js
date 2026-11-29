@@ -116,3 +116,4 @@ runSeed().catch((err) => {
   console.error("Seed error:", err);
   process.exit(1);
 });
+// Idempotent seed: safe to re-run without duplicating authors or books
