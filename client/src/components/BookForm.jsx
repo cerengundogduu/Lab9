@@ -25,6 +25,13 @@ function getAuthorId(author) {
   return author.id || "";
 }
 
+function buildInitialForm(authors = []) {
+  return {
+    ...EMPTY_FORM,
+    author: authors[0]?.id ?? "",
+  };
+}
+
 export default function BookForm({
   authors = [],
   editingBook,
@@ -33,7 +40,7 @@ export default function BookForm({
   submitting,
   errorMessage,
 }) {
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [form, setForm] = useState(() => buildInitialForm(authors));
 
   useEffect(() => {
     if (editingBook) {
@@ -50,10 +57,7 @@ export default function BookForm({
         tagsText: Array.isArray(editingBook.tags) ? editingBook.tags.join(", ") : "",
       });
     } else {
-      setForm({
-        ...EMPTY_FORM,
-        author: authors[0]?.id ?? "",
-      });
+      setForm(buildInitialForm(authors));
     }
   }, [editingBook, authors]);
 
@@ -88,10 +92,7 @@ export default function BookForm({
 
     const ok = await onSubmit(payload, editingBook?.id ?? null);
     if (ok && !editingBook) {
-      setForm({
-        ...EMPTY_FORM,
-        author: authors[0]?.id ?? "",
-      });
+      setForm(buildInitialForm(authors));
     }
   };
 
