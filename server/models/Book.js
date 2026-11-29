@@ -90,7 +90,7 @@ const bookSchema = new mongoose.Schema(
   }
 );
 
-bookSchema.pre("validate", function normalizeBookFields(next) {
+bookSchema.pre("validate", function normalizeBookFields() {
   if (typeof this.title === "string") {
     this.title = this.title.trim();
     this.titleNormalized = this.title.toLowerCase();
@@ -102,26 +102,18 @@ bookSchema.pre("validate", function normalizeBookFields(next) {
       if (typeof rawTag !== "string") continue;
       const normalized = rawTag.trim().toLowerCase();
       if (normalized.length < 1 || normalized.length > 20) {
-        return next(
-          new mongoose.Error.ValidationError(
-            Object.assign(new Error("Each tag must be 1 to 20 characters"), {
-              errors: {
-                tags: new mongoose.Error.ValidatorError({
-                  message: "Each tag must be 1 to 20 characters after trimming",
-                  path: "tags",
-                  value: rawTag,
-                }),
-              },
-            })
-          )
-        );
+        const err = new mongoose.Error.ValidationError();
+        err.errors.tags = new mongoose.Error.ValidatorError({
+          message: "Each tag must be 1 to 20 characters after trimming",
+          path: "tags",
+          value: rawTag,
+        });
+        throw err;
       }
       cleanedTags.push(normalized);
     }
     this.tags = cleanedTags;
   }
-
-  next();
 });
 
 bookSchema.index({ author: 1, titleNormalized: 1 }, { unique: true });
@@ -130,3 +122,4 @@ applyToJSONTransform(bookSchema);
 
 const Book = mongoose.model("Book", bookSchema);
 export default Book;
+
