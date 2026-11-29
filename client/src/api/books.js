@@ -4,10 +4,14 @@ function buildQueryString(params = {}) {
   const searchParams = new URLSearchParams();
 
   for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || value === null || value === "") {
+    if (value === undefined || value === null) {
       continue;
     }
-    searchParams.set(key, String(value));
+    const normalized = String(value).trim();
+    if (!normalized) {
+      continue;
+    }
+    searchParams.set(key, normalized);
   }
 
   const qs = searchParams.toString();
@@ -100,4 +104,3 @@ export function deleteBook(id, { signal } = {}) {
 export function fetchStats({ signal } = {}) {
   return request("/api/stats", { method: "GET", signal });
 }
-
