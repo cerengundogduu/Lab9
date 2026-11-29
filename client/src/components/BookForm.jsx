@@ -16,9 +16,17 @@ const EMPTY_FORM = {
   genre: "fiction",
   read: false,
   rating: "",
+  tagsText: "",
 };
 
+function getAuthorId(author) {
+  if (!author) return "";
+  if (typeof author === "string") return author;
+  return author.id || "";
+}
+
 export default function BookForm({
+  authors = [],
   editingBook,
   onSubmit,
   onCancelEdit,
@@ -31,7 +39,7 @@ export default function BookForm({
     if (editingBook) {
       setForm({
         title: editingBook.title ?? "",
-        author: editingBook.author ?? "",
+        author: getAuthorId(editingBook.author),
         year: editingBook.year !== undefined ? String(editingBook.year) : "",
         genre: editingBook.genre ?? "fiction",
         read: Boolean(editingBook.read),
@@ -39,11 +47,15 @@ export default function BookForm({
           editingBook.rating !== null && editingBook.rating !== undefined
             ? String(editingBook.rating)
             : "",
+        tagsText: Array.isArray(editingBook.tags) ? editingBook.tags.join(", ") : "",
       });
     } else {
-      setForm(EMPTY_FORM);
+      setForm({
+        ...EMPTY_FORM,
+        author: authors[0]?.id ?? "",
+      });
     }
-  }, [editingBook]);
+  }, [editingBook, authors]);
 
   const handleReadChange = (checked) => {
     setForm((prev) => ({
@@ -56,10 +68,13 @@ export default function BookForm({
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const parsedYear =
-      form.year.trim() === "" ? NaN : Number(form.year);
+    const parsedYear = form.year.trim() === "" ? NaN : Number(form.year);
     const parsedRating =
       !form.read || form.rating === "" ? null : Number(form.rating);
+    const parsedTags = form.tagsText
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
 
     const payload = {
       title: form.title,
@@ -68,11 +83,15 @@ export default function BookForm({
       genre: form.genre,
       read: form.read,
       rating: parsedRating,
+      tags: parsedTags,
     };
 
     const ok = await onSubmit(payload, editingBook?.id ?? null);
     if (ok && !editingBook) {
-      setForm(EMPTY_FORM);
+      setForm({
+        ...EMPTY_FORM,
+        author: authors[0]?.id ?? "",
+      });
     }
   };
 
@@ -104,12 +123,20 @@ export default function BookForm({
         <div>
           <label>
             Author:{" "}
-            <input
-              type="text"
+            <select
               value={form.author}
               onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
               required
-            />
+            >
+              <option value="" disabled>
+                Select an author
+              </option>
+              {authors.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
 
@@ -167,6 +194,18 @@ export default function BookForm({
               <option value="4">4</option>
               <option value="5">5</option>
             </select>
+          </label>
+        </div>
+
+        <div>
+          <label>
+            Tags (comma separated, up to 5):{" "}
+            <input
+              type="text"
+              value={form.tagsText}
+              placeholder="e.g. classic, sci-fi"
+              onChange={(e) => setForm((prev) => ({ ...prev, tagsText: e.target.value }))}
+            />
           </label>
         </div>
 

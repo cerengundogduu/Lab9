@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   createBook,
   deleteBook,
+  fetchAuthors,
   fetchBooks,
   fetchStats,
   patchBook,
@@ -16,12 +17,13 @@ const DEFAULT_FILTERS = {
   q: "",
   genre: "",
   read: "",
-  sort: "id",
-  order: "asc",
+  sort: "createdAt",
+  order: "desc",
 };
 
 export default function App() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [authors, setAuthors] = useState([]);
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState("");
@@ -35,6 +37,22 @@ export default function App() {
   const [formError, setFormError] = useState("");
   const [actionError, setActionError] = useState("");
   const [busyBookId, setBusyBookId] = useState(null);
+
+  const loadAuthors = useCallback(async (signal) => {
+    try {
+      const data = await fetchAuthors({ signal });
+      if (!signal?.aborted) {
+        setAuthors(Array.isArray(data) ? data : []);
+      }
+    } catch (err) {
+      if (err?.name === "AbortError") {
+        return;
+      }
+      if (!signal?.aborted) {
+        setActionError(err?.message || "Failed to load authors");
+      }
+    }
+  }, []);
 
   const loadBooks = useCallback(async (currentFilters, signal) => {
     setLoading(true);
@@ -81,6 +99,12 @@ export default function App() {
       }
     }
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadAuthors(controller.signal);
+    return () => controller.abort();
+  }, [loadAuthors]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -194,6 +218,7 @@ export default function App() {
       <hr />
 
       <BookForm
+        authors={authors}
         editingBook={editingBook}
         onSubmit={handleFormSubmit}
         onCancelEdit={() => {

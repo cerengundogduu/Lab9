@@ -1,4 +1,4 @@
-const BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/+$/, "");
+const BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:3001").replace(/\/+$/, "");
 
 function buildQueryString(params = {}) {
   const searchParams = new URLSearchParams();
@@ -53,6 +53,10 @@ async function request(path, { method = "GET", body, signal } = {}) {
   return payload;
 }
 
+export function fetchAuthors({ signal } = {}) {
+  return request("/api/authors", { method: "GET", signal });
+}
+
 export function fetchBooks(queryParams = {}, { signal } = {}) {
   const qs = buildQueryString(queryParams);
   return request(`/api/books${qs}`, { method: "GET", signal });
@@ -96,3 +100,4 @@ export function deleteBook(id, { signal } = {}) {
 export function fetchStats({ signal } = {}) {
   return request("/api/stats", { method: "GET", signal });
 }
+

@@ -1,3 +1,9 @@
+function getAuthorName(author) {
+  if (!author) return "Unknown Author";
+  if (typeof author === "string") return author;
+  return author.name || "Unknown Author";
+}
+
 export default function BookList({
   books,
   loading,
@@ -28,15 +34,17 @@ export default function BookList({
     <ul>
       {books.map((book) => {
         const isBusy = busyBookId === book.id;
+        const tags = Array.isArray(book.tags) ? book.tags : [];
         return (
           <li key={book.id}>
             <div>
-              <strong>{book.title}</strong> — {book.author} ({book.year})
+              <strong>{book.title}</strong> — {getAuthorName(book.author)} ({book.year})
             </div>
             <div>
               <span>Genre: {book.genre}</span> |{" "}
               <span>Status: {book.read ? "Read" : "Unread"}</span> |{" "}
               <span>Rating: {book.rating !== null ? `${book.rating}/5` : "None"}</span>
+              {tags.length > 0 && <span> | Tags: {tags.join(", ")}</span>}
             </div>
             <div>
               <button

@@ -20,11 +20,11 @@ export default function FilterBar({
     <section aria-label="Search, filter, and sort books">
       <div>
         <label>
-          Search (title or author):{" "}
+          Search (title or tag):{" "}
           <input
             type="search"
             value={q}
-            placeholder="e.g. Dune or Orwell"
+            placeholder="e.g. Dune or classic"
             onChange={(e) => onChange({ q: e.target.value })}
           />
         </label>{" "}
@@ -64,9 +64,8 @@ export default function FilterBar({
             value={sort}
             onChange={(e) => onChange({ sort: e.target.value })}
           >
-            <option value="id">Default (ID)</option>
+            <option value="createdAt">Default (Newest)</option>
             <option value="title">Title</option>
-            <option value="author">Author</option>
             <option value="year">Year</option>
             <option value="rating">Rating</option>
           </select>
