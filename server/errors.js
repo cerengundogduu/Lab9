@@ -35,9 +35,10 @@ export function translateMongoError(err) {
   }
 
   if (err instanceof mongoose.Error.CastError) {
+    const field = err.path || "value";
     return {
       status: 400,
-      message: `Invalid ${err.path}: ${err.value}`,
+      message: `Invalid ${field}: ${err.value}`,
     };
   }
 
