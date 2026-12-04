@@ -7,6 +7,12 @@ export function translateMongoError(err) {
 
   if (err.code === 11000) {
     const fields = Object.keys(err.keyPattern || {});
+    if (fields.includes("email")) {
+      return {
+        status: 409,
+        message: "An account with this email already exists",
+      };
+    }
     if (fields.includes("author") && fields.includes("titleNormalized")) {
       return {
         status: 409,
@@ -54,3 +60,4 @@ export function translateMongoError(err) {
     message: err.message || "Internal server error",
   };
 }
+
