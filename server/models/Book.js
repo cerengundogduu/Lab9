@@ -13,6 +13,11 @@ const ALLOWED_GENRES = [
 
 const bookSchema = new mongoose.Schema(
   {
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: [true, "Owner is required"],
+    },
     title: {
       type: String,
       required: [true, "Title is required"],
@@ -116,10 +121,9 @@ bookSchema.pre("validate", function normalizeBookFields() {
   }
 });
 
-bookSchema.index({ author: 1, titleNormalized: 1 }, { unique: true });
+bookSchema.index({ owner: 1, author: 1, titleNormalized: 1 }, { unique: true });
 
 applyToJSONTransform(bookSchema);
 
 const Book = mongoose.model("Book", bookSchema);
 export default Book;
-
