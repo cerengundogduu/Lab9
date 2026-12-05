@@ -1,65 +1,15 @@
-const BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:3001").replace(/\/+$/, "");
+import { request, buildQueryString } from "./request.js";
+import { fetchAuthors } from "./authors.js";
 
-function buildQueryString(params = {}) {
-  const searchParams = new URLSearchParams();
-
-  for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || value === null) {
-      continue;
-    }
-    const normalized = String(value).trim();
-    if (!normalized) {
-      continue;
-    }
-    searchParams.set(key, normalized);
-  }
-
-  const qs = searchParams.toString();
-  return qs ? `?${qs}` : "";
-}
-
-async function request(path, { method = "GET", body, signal } = {}) {
-  const headers = {};
-  const hasBody = body !== undefined && body !== null;
-
-  if (hasBody) {
-    headers["Content-Type"] = "application/json";
-  }
-
-  const response = await fetch(`${BASE_URL}${path}`, {
-    method,
-    headers,
-    body: hasBody ? JSON.stringify(body) : undefined,
-    signal,
-  });
-
-  if (response.status === 204) {
-    return null;
-  }
-
-  let payload = null;
-  const contentType = response.headers.get("content-type") || "";
-  if (contentType.includes("application/json")) {
-    payload = await response.json();
-  } else {
-    const text = await response.text();
-    payload = text ? { error: text } : null;
-  }
-
-  if (!response.ok) {
-    const message =
-      payload && typeof payload === "object" && payload.error
-        ? payload.error
-        : `Request failed with status ${response.status}`;
-    throw new Error(message);
-  }
-
-  return payload;
-}
-
-export function fetchAuthors({ signal } = {}) {
-  return request("/api/authors", { method: "GET", signal });
-}
+export { fetchAuthors };
+export {
+  request,
+  getAuthToken,
+  setAuthToken,
+  clearAuthToken,
+  setUnauthorizedHandler,
+} from "./request.js";
+export { registerUser, loginUser, logoutUser, fetchCurrentUser } from "./auth.js";
 
 export function fetchBooks(queryParams = {}, { signal } = {}) {
   const qs = buildQueryString(queryParams);
