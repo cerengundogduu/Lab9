@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import User from "./models/User.js";
 
 const BCRYPT_ROUNDS = 12;

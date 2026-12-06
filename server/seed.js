@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import Author from "./models/Author.js";
 import Book from "./models/Book.js";
 import User from "./models/User.js";
