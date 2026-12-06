@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
@@ -29,6 +30,7 @@ const ALLOWED_GENRES = [
   "fantasy",
   "other",
 ];
+
 const ALLOWED_SORT_FIELDS = new Set(["title", "year", "rating", "createdAt", "updatedAt"]);
 const ALLOWED_BOOK_PATCH_FIELDS = ["title", "author", "year", "genre", "read", "rating", "tags"];
 
@@ -159,6 +161,11 @@ app.post("/api/auth/login", async (req, res, next) => {
       return res.status(400).json({ error: "Email and password are required" });
     }
 
+    if (Buffer.byteLength(password, "utf8") > MAX_PASSWORD_BYTES) {
+      res.set("WWW-Authenticate", "Bearer");
+      return res.status(401).json({ error: GENERIC_AUTH_ERROR });
+    }
+
     const normalizedEmail = email.trim().toLowerCase();
     const user = await User.findOne({ email: normalizedEmail }).select("+passwordHash");
 
@@ -188,7 +195,8 @@ app.get("/api/me", requireAuth, async (req, res, next) => {
   try {
     const user = await User.findById(req.user.id);
     if (!user) {
-      return res.status(404).json({ error: "User not found" });
+      res.set("WWW-Authenticate", "Bearer");
+      return res.status(401).json({ error: GENERIC_AUTH_ERROR });
     }
     return res.status(200).json({ user: user.toJSON() });
   } catch (err) {
@@ -521,7 +529,7 @@ app.use((err, req, res, next) => {
 
   const translated = translateMongoError(err);
   if (translated.status >= 500) {
-    console.error(err);
+    console.error("Server error:", err?.name || "UnknownError");
   }
 
   return res.status(translated.status).json({
