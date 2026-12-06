@@ -16,6 +16,7 @@ import BookForm from "../components/BookForm";
 import BookList from "../components/BookList";
 import FilterBar from "../components/FilterBar";
 import StatsPanel from "../components/StatsPanel";
+import AuthorManager from "../components/AuthorManager";
 
 const DEFAULT_FILTERS = {
   q: "",
@@ -278,6 +279,13 @@ export default function BooksPage() {
         stats={stats}
         loading={statsLoading}
         error={statsError}
+      />
+
+      <hr />
+
+      <AuthorManager
+        authors={authors}
+        onChanged={refreshAfterMutation}
       />
 
       <hr />
