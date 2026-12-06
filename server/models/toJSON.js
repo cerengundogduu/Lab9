@@ -8,6 +8,7 @@ export function applyToJSONTransform(schema) {
         delete ret._id;
       }
       delete ret.passwordHash;
+      delete ret.titleNormalized;
       return ret;
     },
   });
